@@ -86,6 +86,43 @@ export const catalog = [
  item('tilt-metra','grips','TILT','Metra',105,22,'#95a9b5'),
  item('tilt-topo','grips','TILT','Topo Two',88,45,'#9c7bc8','pro'),
  item('lucky-vice','grips','Lucky','ViceGrips 2.0',95,32,'#e79b91'),
+ // Original Beaver Workshop game-exclusive parts (no claim of real product specifications).
+ item('bw-ash-deck','deck','Beaver Workshop','Ash Street',1510,70,'#acbcc5'),
+ item('bw-birch-deck','deck','Beaver Workshop','Birch Park',1260,140,'#d9b795'),
+ item('bw-cinder-deck','deck','Beaver Workshop','Cinder 5.0',1140,215,'#d98255','pro'),
+ item('bw-rift-deck','deck','Beaver Workshop','Rift Hollow',1050,320,'#79bbda','pro'),
+ item('bw-summit-deck','deck','Beaver Workshop','Summit Core',900,540,'#b3dfdb','elite'),
+ item('bw-comet-deck','deck','Beaver Workshop','Comet Carbon',790,980,'#dbbdff','limited',1),
+ item('bw-ash-bar','bar','Beaver Workshop','Ash T-Bar',1090,48,'#98aabb'),
+ item('bw-birch-bar','bar','Beaver Workshop','Birch Y-Bar',880,110,'#dfba8e'),
+ item('bw-cinder-bar','bar','Beaver Workshop','Cinder Alloy',815,150,'#d87853','pro'),
+ item('bw-rift-bar','bar','Beaver Workshop','Rift Chromo',725,210,'#8dc6df','pro'),
+ item('bw-summit-bar','bar','Beaver Workshop','Summit Ti',525,510,'#c5e1d7','elite'),
+ item('bw-comet-bar','bar','Beaver Workshop','Comet Ti',440,960,'#debdfb','limited',1),
+ item('bw-ash-fork','fork','Beaver Workshop','Ash Fork',430,35,'#9bafbf'),
+ item('bw-birch-fork','fork','Beaver Workshop','Birch IHC',365,70,'#d5af83'),
+ item('bw-cinder-fork','fork','Beaver Workshop','Cinder Forge',300,120,'#d4835e','pro'),
+ item('bw-rift-fork','fork','Beaver Workshop','Rift Core',250,180,'#8abfdf','pro'),
+ item('bw-summit-fork','fork','Beaver Workshop','Summit Hollow',215,330,'#b8e3d4','elite'),
+ item('bw-comet-fork','fork','Beaver Workshop','Comet Forged',180,650,'#d8b8fc','limited',1),
+ item('bw-ash-wheel','wheels','Beaver Workshop','Ash 110',590,38,'#9bafbf'),
+ item('bw-birch-wheel','wheels','Beaver Workshop','Birch 110',530,65,'#d6b38d'),
+ item('bw-cinder-wheel','wheels','Beaver Workshop','Cinder 110',480,125,'#d8825c','pro'),
+ item('bw-rift-wheel','wheels','Beaver Workshop','Rift Spoke',440,165,'#84bfe3','pro'),
+ item('bw-summit-wheel','wheels','Beaver Workshop','Summit Air',405,280,'#bdded3','elite'),
+ item('bw-comet-wheel','wheels','Beaver Workshop','Comet Hollow',365,690,'#dbb9fa','limited',1),
+ item('bw-ash-clamp','clamp','Beaver Workshop','Ash Double',175,24,'#9bacc0'),
+ item('bw-birch-clamp','clamp','Beaver Workshop','Birch SCS',145,40,'#dabb94'),
+ item('bw-cinder-clamp','clamp','Beaver Workshop','Cinder Clamp',120,70,'#d4825c','pro'),
+ item('bw-rift-clamp','clamp','Beaver Workshop','Rift SCS',100,110,'#89bfe1','pro'),
+ item('bw-summit-clamp','clamp','Beaver Workshop','Summit Micro',80,185,'#bee1d6','elite'),
+ item('bw-comet-clamp','clamp','Beaver Workshop','Comet Micro',60,390,'#d7b8fa','limited',1),
+ item('bw-ash-grips','grips','Beaver Workshop','Ash Soft',115,15,'#abb8c5'),
+ item('bw-birch-grips','grips','Beaver Workshop','Birch Ribbed',100,23,'#d7b68f'),
+ item('bw-cinder-grips','grips','Beaver Workshop','Cinder Grip',90,35,'#d47d53','pro'),
+ item('bw-rift-grips','grips','Beaver Workshop','Rift Grip',80,55,'#8bbde0','pro'),
+ item('bw-summit-grips','grips','Beaver Workshop','Summit Foam',65,110,'#bbdfd2','elite'),
+ item('bw-comet-grips','grips','Beaver Workshop','Comet Foam',50,330,'#d9bcfb','limited',1),
  item('beaver-nebula','fork','Beaver Workshop','Nebula Forged',195,560,'#bd8eff','limited',75),
  item('beaver-volt','clamp','Beaver Workshop','Volt SCS',65,320,'#dafa66','limited',125),
  item('beaver-ice','grips','Beaver Workshop','Glacier',55,250,'#8feaf4','limited',150),
@@ -99,8 +136,31 @@ export const fixedMass = 250;
 export const mass = equipped => fixedMass + slots.reduce((sum,s)=>sum+(byId[equipped[s]]?.grams||byId[starter[s]].grams),0);
 export const maxMass = mass(starter);
 export const agility = grams => Math.max(0,Math.min(100,Math.round((maxMass-grams)/(maxMass-2050)*100)));
-// A generous virtual air-time window lets touch players chain strokes; this is game physics.
-export const airtime = grams => 3500+agility(grams)*22;
+// Heavy builds have short virtual flights and far more rotational inertia.
+export const airtime = grams => 2100+agility(grams)*18;
+export const rarityLabels={starter:'Starter',standard:'Common',pro:'Rare',elite:'Epic',limited:'Limited'};
+export const ROTATION_MS=5*60*1000;
+export const stockCap=part=>({standard:5,pro:3,elite:2,limited:1}[part.rarity]||0);
+function rotationHash(value){let h=2166136261;for(const c of String(value)){h=Math.imul(h^c.charCodeAt(0),16777619);}return h>>>0;}
+export function shopRotation(now=Date.now()){
+ const id=Math.floor(now/ROTATION_MS);
+ const ordered=(pool,salt)=>[...pool].sort((a,b)=>rotationHash(id+'|'+salt+'|'+a.id)-rotationHash(id+'|'+salt+'|'+b.id)||a.id.localeCompare(b.id));
+ const items=[];
+ for(const [index,slot] of slots.entries()){
+  const pool=catalog.filter(p=>p.slot===slot&&p.price>0);
+  const common=ordered(pool.filter(p=>p.rarity==='standard'),slot+'common');
+  const cheap=common.filter(p=>p.price<=({deck:180,bar:115,fork:95,wheels:90,clamp:55,grips:35}[slot]));
+  const baseline=cheap[0]||common[0];
+  const basics=[baseline,...common.filter(p=>p!==baseline).slice(0,2)];
+  const rare=ordered(pool.filter(p=>p.rarity==='pro'),slot+'rare');
+  // One premium slot in every category. A limited model appears on a sparse deterministic schedule.
+  const limitedTurn=id%3===0&&Math.floor(id/3)%slots.length===index;
+  const premium=ordered(pool.filter(p=>p.rarity===(limitedTurn?'limited':'elite')),slot+'premium');
+  items.push(...basics,rare[0],premium[0]||rare[1]);
+ }
+ const selected=items.filter(Boolean);
+ return {id,endsAt:(id+1)*ROTATION_MS,items:selected.map(p=>p.id),capacity:Object.fromEntries(selected.map(p=>[p.id,stockCap(p)]))};
+}
 // Glyphs and patterns are screen gestures, not physical trick instructions.
 export const tricks = [
  {id:'barspin',name:'Barspin',gesture:'→',hint:'Straight right swipe',difficulty:'Easy',reward:3,ms:260},

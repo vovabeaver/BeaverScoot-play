@@ -1,9 +1,20 @@
-import {catalog,byId,slots,starter} from './catalog.js';
-import {analyzeGesture,scooterStats} from './engine.js';
+import {catalog,byId,slots,starter,shopRotation} from './catalog.js?v=3';
+import {analyzeGesture,scooterStats} from './engine.js?v=3';
 const fail=message=>{throw new Error(message);};
 const uuid=()=>globalThis.crypto.randomUUID();
 const invItem=part=>({uid:uuid(),part});
-export const freshDB=()=>({profiles:{},listings:[],offers:[],stock:Object.fromEntries(catalog.filter(x=>x.stock!==null).map(x=>[x.id,x.stock]))});
+export const freshDB=()=>({profiles:{},listings:[],offers:[],stock:{},rotationId:null});
+export function syncShop(db,now=Date.now()){
+ const rotation=shopRotation(now);
+ if(db.rotationId!==rotation.id){
+  db.rotationId=rotation.id;
+  db.stock={...rotation.capacity};
+ }else{
+  // Preserve purchases and inventory on reload; fill missing entries only for a schema migration.
+  for(const id of rotation.items)if(!Object.hasOwn(db.stock,id))db.stock[id]=rotation.capacity[id];
+ }
+ return rotation;
+}
 const counts=p=>p.inventory.length;
 const equippedParts=p=>Object.fromEntries(slots.map(s=>[s,p.inventory.find(x=>x.uid===p.equipped[s])?.part||starter[s]]));
 const stats=p=>scooterStats(equippedParts(p));
@@ -17,9 +28,9 @@ export function createProfile(db){
  db.profiles[token]=p;return token;
 }
 const profileByCode=(db,code)=>Object.values(db.profiles).find(p=>p.code===code);
-export function snapshot(db,p){return {profile:{code:p.code,name:p.name,tokens:p.tokens,totalEarned:p.totalEarned,landed:p.landed,best:p.best,inventory:p.inventory,equipped:p.equipped,stats:stats(p)},stock:db.stock,listings:db.listings.map(l=>({...l,sellerName:profileByCode(db,l.seller)?.name||'Rider'})),offers:db.offers.filter(o=>o.from===p.code||o.to===p.code),players:Object.values(db.profiles).filter(o=>o.code!==p.code).map(o=>({code:o.code,name:o.name,parts:o.inventory.filter(i=>free(o,i.uid)).map(i=>({...i}))}))};}
+export function snapshot(db,p,now=Date.now()){const rotation=syncShop(db,now);return {rotation,profile:{code:p.code,name:p.name,tokens:p.tokens,totalEarned:p.totalEarned,landed:p.landed,best:p.best,inventory:p.inventory,equipped:p.equipped,stats:stats(p)},stock:db.stock,listings:db.listings.map(l=>({...l,sellerName:profileByCode(db,l.seller)?.name||'Rider'})),offers:db.offers.filter(o=>o.from===p.code||o.to===p.code),players:Object.values(db.profiles).filter(o=>o.code!==p.code).map(o=>({code:o.code,name:o.name,parts:o.inventory.filter(i=>free(o,i.uid)).map(i=>({...i}))}))};}
 export function act(db,token,action,body={},now=Date.now()){
- for(const item of catalog)if(item.stock!==null&&!Object.hasOwn(db.stock,item.id))db.stock[item.id]=item.stock;
+ const rotation=syncShop(db,now);
  const p=db.profiles[token];if(!p)fail('Session expired. Reload to create a rider.');
  let result={};
  if(p.run&&now-p.run.at>p.run.duration+15000)p.run=null;
@@ -28,7 +39,7 @@ export function act(db,token,action,body={},now=Date.now()){
  switch(action){
  case 'state':break;
  case 'buy':{
-  const part=byId[body.part];if(!part||!part.price)fail('Part not available.');if(p.tokens<part.price)fail('Not enough Beaver Token.');if(counts(p)>=150)fail('Inventory full.');if(part.stock!==null){if(db.stock[part.id]<=0)fail('Sold out.');db.stock[part.id]--;}
+  const part=byId[body.part];if(!part||!part.price)fail('Part not available.');if(body.rotationId!==undefined&&body.rotationId!==rotation.id)fail('Shop refreshed. Choose the part again.');if(!rotation.items.includes(part.id))fail('Not in the current rotation.');if(db.stock[part.id]<=0)fail('Sold out until a future rotation.');if(p.tokens<part.price)fail('Not enough Beaver Token.');if(counts(p)>=150)fail('Inventory full.');db.stock[part.id]--;
   p.tokens-=part.price;const item=invItem(part.id);transfer(p,item);result.item=item;break;
  }
  case 'equip':{const item=owned(body.uid);if(!item)fail('Part not owned.');if(p.run)fail('Finish or stop your current run first.');p.equipped[byId[item.part].slot]=item.uid;break;}
@@ -47,5 +58,5 @@ export function act(db,token,action,body={},now=Date.now()){
  }
  default:fail('Unknown action.');
  }
- return {...snapshot(db,p),...result};
+ return {...snapshot(db,p,now),...result};
 }
