@@ -1,7 +1,4 @@
 # BeaverScoot
+Official public game: https://vovabeaver.github.io/BeaverScoot-play/
 
-Play the browser edition of BeaverScoot.
-
-[Open the skatepark](https://vovabeaver.github.io/BeaverScoot-play/)
-
-This repository contains the published browser build. Game progress is stored locally in the browser. Shared online trades require a separate server.
+V14 — 3D scooter and trampoline parks, gesture tricks, shop, upgrades, virtual trading, multiplayer and saved profiles. Static game assets are hosted here on GitHub Pages; the shared backend handles multiplayer and saved data.
