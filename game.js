@@ -57,7 +57,9 @@ function ui(){
  $('combo').textContent=p.combo.length?'Серия: '+p.combo.map(t=>t.name).join(' + '):'Серия: —';
  $('queue').textContent=p.queue.length?'Далее: '+p.queue.map(id=>trickBy[id].name).join(' + '):'Очередь: —';
  $('hint').textContent=p.park==='trampoline'?'На мате — автоматические отскоки. В воздухе вводи любые комбинации.':'Меню — подсказка. Вводи любые комбинации подряд.';
- $('toast').textContent=p.last;$('toast').style.color=p.fail?'#ffcfad':'#edffb7';
+ // Outside a trampoline, silently ignore the blocked-jump warning; don't cover the park.
+ const toast=$('toast'),hideToast=p.park==='trampoline'&&p.last==='Переместись на игровой батут';
+ toast.hidden=hideToast;toast.textContent=hideToast?'':p.last;toast.style.color=p.fail?'#ffcfad':'#edffb7';
  if(lastMode!==mode){lastMode=mode;updateSequence()}
 }
 function schedulePresence(){clearTimeout(presenceTimer);if(!playing||document.hidden)return;const moving=Math.abs(p.speed)>.7||p.air||players.size>0;const interval=failures?Math.min(5000,600*2**Math.min(failures,3)):moving?Math.max(260,Math.min(650,ping*1.35)):650;presenceTimer=setTimeout(presence,interval)}
