@@ -41,3 +41,44 @@ window.addEventListener('pagehide',saveOnLeave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveOnLeave();else{if(economy.ready){request('profile').catch(()=>{});flush()}else init()}});
 window.addEventListener('online',()=>{if(economy.ready)flush();else init()});
 setInterval(()=>{if(!economy.ready)init();else if(pending.size)flush()},12000);
+
+// Device sign-in keeps the previous account's local access key, rather than
+// overwriting it. Keys are never added to links, rendered, or sent to other players.
+const profilesKey='beaverscoot-device-profiles-v1',candidateKey='beaverscoot-transfer-candidate-v1';
+const validSecret=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+function profiles(){
+ try{const rows=JSON.parse(get(profilesKey)||'[]');return Array.isArray(rows)?rows.filter(p=>p&&validSecret(p.secret)&&typeof p.nickname==='string'&&p.nickname.length>0):[]}catch{return []}
+}
+function saveKnownProfile(access,nickname){
+ if(!validSecret(access)||!nickname)return;
+ if(!set(profilesKey,JSON.stringify([...profiles().filter(p=>p.secret!==access),{secret:access,nickname}])))throw Error('Не удалось сохранить аккаунт на этом устройстве.');
+}
+export function otherDeviceProfiles(){
+ return profiles().filter(p=>p.secret!==secret).map(p=>({nickname:p.nickname,switchTo:()=>switchDeviceProfile(p.secret)}));
+}
+function switchDeviceProfile(access){
+ if(economy.account.nickname)saveKnownProfile(secret,economy.account.nickname);
+ if(!set(key,access)||get(key)!==access)throw Error('Не удалось сохранить вход. Проверь хранилище браузера.');
+ location.replace(location.pathname);
+}
+export async function signInWithCode(value){
+ const code=value.trim().toLowerCase().replace(/\s+/g,'');
+ if(!/^[a-f0-9]{32}$/.test(code))throw Error('Введи полный код из 32 символов.');
+ if(!economy.account.nickname){const result=await request('transfer_claim',{code});await request('stock');return result}
+ // An already named account must not be overwritten. Use a separate new
+ // session, retain the previous key, and switch only after server confirmation.
+ saveKnownProfile(secret,economy.account.nickname);
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))),b=>b.toString(16).padStart(2,'0')).join('');
+ let previous;try{previous=JSON.parse(get(candidateKey)||'null')}catch{}
+ const candidate=previous?.digest===digest&&validSecret(previous.secret)?previous.secret:hex(32);
+ if(!set(candidateKey,JSON.stringify({digest,secret:candidate})))throw Error('Браузер не может сохранить вход.');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const response=await fetch(apiUrl('/api'),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({secret:candidate,action:'transfer_claim',code})});
+  const data=await response.json();
+  if(!response.ok||!data.account?.nickname)throw Error(data.error||'Не удалось войти.');
+  saveKnownProfile(candidate,data.account.nickname);
+  switchDeviceProfile(candidate);remove(candidateKey);
+ }catch(e){throw Error(e.name==='AbortError'?'Нет ответа от сервера. Попробуй ещё раз с тем же кодом.':e.message)}
+ finally{clearTimeout(timeout)}
+}

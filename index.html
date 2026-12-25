@@ -12,7 +12,7 @@
 <div id="error" hidden class="modal"><div class="modalcard"><h2>Не удалось запустить 3D</h2><p id="errorText"></p><button class="play" id="reload">Попробовать снова</button></div></div>
 </div>
 <main id="menu" class="menu-shell" inert>
- <div class="menu-nav"><button data-page="main" class="menu-brand"><span class="logo">B</span><span>BEAVER<span class="accent">SCOOT</span><small>3D PARK</small></span></button><nav><button data-page="main" class="active">Главная</button><button data-page="shop">Магазин</button><button data-page="garage">Гараж</button><button data-page="trade">Трейд</button></nav><button id="sound-toggle-menu" class="sound-menu" title="Звук включён" aria-label="Выключить звук" aria-pressed="true">♪</button><div class="menu-identity"><span class="profile-chip" id="nav-nickname" hidden></span><div class="wallet"><span class="coin">B</span><div><small>BEAVER TOKEN</small><strong id="menu-tokens">0</strong></div></div></div></div>
+ <div class="menu-nav"><button data-page="main" class="menu-brand"><span class="logo">B</span><span>BEAVER<span class="accent">SCOOT</span><small>3D PARK</small></span></button><nav><button data-page="main" class="active">Главная</button><button data-page="shop">Магазин</button><button data-page="garage">Гараж</button><button data-page="trade">Трейд</button></nav><button id="sound-toggle-menu" class="sound-menu" title="Звук включён" aria-label="Выключить звук" aria-pressed="true">♪</button><div class="menu-identity"><button type="button" class="profile-chip" id="nav-nickname" title="Профиль и вход на другом устройстве" hidden></button><div class="wallet"><span class="coin">B</span><div><small>BEAVER TOKEN</small><strong id="menu-tokens">0</strong></div></div></div></div>
  <div class="menu-content">
  <section id="page-main" class="page">
  <div class="hero"><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> Открытый 3D-парк</div><h2>Твоя рампа.<br>Твои правила.</h2><p>Пять зон, 22 рампы и твой собственный самокат. Выполняй комбинации трюков и собирай уникальные детали.</p><button class="primary" data-enter="street">В 3D-парк</button></div><div class="hero-art"><canvas id="hero-scooter" width="720" height="500" aria-label="Твой самокат"></canvas><div class="hero-spec"><b id="hero-mass">5.1 кг</b><span>ТВОЯ СБОРКА</span></div></div></div>
@@ -41,23 +41,25 @@
     <div class="nickname-preview"><small>ТАК ТЕБЯ УВИДЯТ</small><strong id="nickname-preview">Твой ник</strong></div>
     <p id="nickname-error" role="alert" hidden></p>
     <button class="primary" id="nickname-submit" type="submit">Сохранить ник и играть</button>
-    <small class="profile-footnote">Ник и прогресс сохраняются в твоём профиле на этом браузере.</small>
+    <small class="profile-footnote">Прогресс сохраняется на сервере. В профиль можно войти с другого устройства по одноразовому коду.</small>
    </form>
    <details id="import-profile" hidden class="transfer-panel">
-    <summary>Уже есть профиль в тестовой версии?</summary>
-    <p>Открой свой прежний профиль, создай одноразовый код и введи его здесь.</p>
-    <a class="secondary transfer-link" id="transfer-test-link" target="_blank" rel="noopener noreferrer">Открыть перенос профиля</a>
-    <form id="transfer-import-form"><label for="transfer-input">Одноразовый код</label><input id="transfer-input" maxlength="32" autocomplete="off" spellcheck="false" required placeholder="Код из тестовой версии"><button class="primary" type="submit" id="transfer-import-button">Восстановить профиль</button></form>
+    <summary>Уже есть аккаунт? Войти по коду</summary>
+    <p>На устройстве, где ты уже играешь, нажми свой ник в меню, затем «Создать код входа». Введи этот код здесь.</p>
+    <a class="secondary transfer-link" id="transfer-test-link" target="_blank" rel="noopener noreferrer">Перенос из тестовой версии</a>
+    <form id="transfer-import-form"><label for="transfer-input">Одноразовый код</label><input id="transfer-input" maxlength="32" autocomplete="off" spellcheck="false" required placeholder="32 символа" autocapitalize="off"><button class="primary" type="submit" id="transfer-import-button">Войти в аккаунт</button></form>
     <p id="transfer-import-error" role="alert" hidden></p>
    </details>
    <div id="export-profile" hidden class="transfer-panel">
-    <p>Перенеси свой ник, монетки и детали на основной сайт. Код действует 10 минут и используется один раз.</p>
-    <button class="primary" type="button" id="transfer-generate">Создать код переноса</button>
+    <p><b id="current-profile-name"></b><br>Войди с телефона, iPad или компьютера с тем же ником, монетками и деталями. Код действует 10 минут и используется один раз.</p>
+    <button class="primary" type="button" id="transfer-generate">Создать код входа</button>
     <div id="transfer-code-box" hidden><label for="transfer-code">Твой одноразовый код</label><input id="transfer-code" readonly><button type="button" class="secondary" id="transfer-copy">Копировать код</button><small>Никому не отправляй этот код: он даёт доступ к твоему игровому профилю.</small></div>
     <p id="transfer-export-error" role="alert" hidden></p>
     <a class="secondary transfer-link" id="transfer-original-link" target="_blank" rel="noopener noreferrer">Открыть основной сайт</a>
-    <button class="secondary" type="button" id="transfer-cancel">Вернуться в тестовую игру</button>
+
    </div>
+   <div id="device-profiles" class="transfer-panel" hidden><label>Другие аккаунты на этом устройстве</label><div id="device-profile-list"></div></div>
+   <button id="transfer-cancel" class="secondary profile-close" type="button" hidden>Вернуться в игру</button>
   </div>
  </section>
  <script type="module" src="./game.js"></script><script type="module" src="./menu.js"></script></body></html>

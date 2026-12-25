@@ -133,3 +133,10 @@
 #transfer-import-error,#transfer-export-error{color:#ffbda5}
 
 .transfer-panel #transfer-code-box[hidden]{display:none}
+
+button.profile-chip{background:#29392b;border:1px solid #718a58;color:#e5f3d9;border-radius:8px;min-height:40px;padding:8px 11px;cursor:pointer;text-align:center}
+button.profile-chip:hover{border-color:var(--lime)}
+.profile-close{width:100%;margin-top:13px;min-height:44px}
+#current-profile-name{display:block;color:var(--lime);font-size:19px;overflow-wrap:anywhere}
+#device-profile-list{display:grid;gap:6px;margin-top:8px}
+#device-profile-list button{overflow-wrap:anywhere}
