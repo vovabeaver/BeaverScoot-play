@@ -1,4 +1,4 @@
 # BeaverScoot
 Official public game: https://vovabeaver.github.io/BeaverScoot-play/
 
-V22 — 13 advanced tricks, mixed-trick bonuses, better rotation balance and 120 new Beaver Workshop Limited parts. Six public parks, shared multiplayer, shop, trading and saved profiles. Static assets for the current release are in v22/. Previous versions remain available for cached pages.
+V23 — eight parks, including Beaver Airflow and Beaver Orbit, with angled trampolines, shared multiplayer, shop, trading and saved profiles. All V22 advanced tricks and Crown equipment remain available. Static assets for the current release are in v23/. Previous versions remain available for cached pages.
